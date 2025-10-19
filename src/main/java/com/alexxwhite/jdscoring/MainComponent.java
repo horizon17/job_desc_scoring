@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.opencsv.exceptions.CsvValidationException;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
@@ -52,23 +54,44 @@ public class MainComponent {
 
     public final Map<String, String> sharedMap = Collections.synchronizedMap(new HashMap<>());
 
-    final String tempPath = "c:\\temp\\ab81_and_dev\\";
-    final String allEmlPath = "c:\\temp\\all_eml_files\\";
-    final Path destinationDir = Paths.get(allEmlPath);
+    @Value("${tempPath}")
+    private String tempPathSt;
+
+    @Value("${allEmlPath}")
+    private String allEmlPathSt;
+
+    @Value("${allEmlArchive}")
+    private String allEmlArchiveSt;
+
+    final Path tempPath = Paths.get("c:\\temp\\ab81_and_dev\\");
+    final Path allEmlPath = Paths.get("c:\\temp\\all_eml_files\\");
+    final Path allEmlArchive = Paths.get("c:\\temp\\all_eml_arhive\\");
 
     public void run() throws CsvValidationException, Exception, URISyntaxException {
 
         // todo - to start param
         boolean coolPrint = false;
 
-        //Integer fileCount = findMaxFile();
-        //List<Path> pathList = getAllFiles("messages");
-
-        // move files with new names, delete old
+        // how it works:
+        // read file from tempPath and create UUID based on email hash,
+        // if UUID already exist in allEmlArchive then just delete source.eml,
+        // else move files with UUID to allEmlPath, delete source.eml
         List<Path> sourceFileList = getAllFiles(tempPath);
-        String newFileName = UUID.randomUUID() + ".eml";
         for (Path path : sourceFileList) {
-            fileUtility.copyAndDelete(path, destinationDir, newFileName);
+            EmailDTO emailDTO = emlReader.readFileByName(path.toString());
+
+            StringBuilder sbId = new StringBuilder();
+            sbId.append(emailDTO.getFrom());
+            sbId.append(emailDTO.getSubject());
+            sbId.append(emailDTO.getTo());
+            sbId.append(emailDTO.getWholeBody());
+            UUID uuid = textProcessor.getUUIDbyText(sbId);
+            String newFileName = uuid + ".eml";
+
+            if (!fileUtility.deleteIfInArchive(path, allEmlArchive, newFileName)) {
+                fileUtility.copyAndDelete(path, allEmlPath, newFileName);
+            }
+
         }
 
         // read all files
@@ -372,9 +395,8 @@ public class MainComponent {
     }
 
     public Integer findMaxFile() throws IOException {
-        Path path = Paths.get(tempPath);
         Optional<Integer> res;
-        try (Stream<Path> walk = Files.walk(path)) {
+        try (Stream<Path> walk = Files.walk(tempPath)) {
             //List<String> walkList = walk.map(s->s.getFileName().toString()).collect(Collectors.toList());
             res = walk.filter(r->r.getFileName().toString().contains("messages-"))
                     .map(r->r.getFileName().toString().replaceAll("messages-|.csv", ""))
@@ -394,14 +416,14 @@ public class MainComponent {
         return pathList;
     }
 
-    public List<Path> getAllFiles(String currentPath) throws IOException {
-        Path path = Paths.get(currentPath);
+    public List<Path> getAllFiles(Path currentPath) throws IOException {
+
         List<Path> pathList = new ArrayList<>();
-        if (!isDirectoryNotEmpty(path)) {
+        if (!isDirectoryNotEmpty(currentPath)) {
             return pathList;
         }
-        try (Stream<Path> walk = Files.walk(path)) {
-            pathList= walk.collect(Collectors.toList());
+        try (Stream<Path> walk = Files.walk(currentPath)) {
+            pathList= walk.filter(r->Files.isDirectory(r)==false).collect(Collectors.toList());
         }
         return pathList;
     }

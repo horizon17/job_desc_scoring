@@ -34,7 +34,25 @@
         background-color: #070A73; /* Background color of the circle */
         border-radius: 50%; /* Makes the shape a circle */
     }
+    .tooltip-button {
+        background-color: #007bff; /* Blue background */
+        border: none; /* No border */
+        color: white; /* White text */
+        padding: 5px 10px; /* Padding around the text */
+        text-align: center; /* Center the text inside the button */
+        text-decoration: none; /* No underlines on the text */
+        display: inline-block; /* Align with other inline elements */
+        font-size: 14px; /* Font size */
+        margin: 4px 2px; /* Margin around the button */
+        cursor: pointer; /* Change mouse cursor to indicate it's clickable */
+        border-radius: 5px; /* Rounded corners */
+        transition-duration: 0.4s; /* Smooth transition for hover effect */
+    }
 
+    .tooltip-button:hover {
+        background-color: #0056b3; /* Darker shade of blue when hovered */
+        color: white; /* Text color remains white on hover */
+    }
 </style>
 
 <body>
@@ -45,10 +63,12 @@
 <script src="https://code.highcharts.com/modules/export-data.js"></script>
 <script src="https://code.highcharts.com/modules/accessibility.js"></script>
 
+<label for="myCheckbox">Move to archive:</label>
+<input type="checkbox" id="myCheckbox" name="myCheckbox">
+
 <figure class="highcharts-figure">
     <div id="container"></div>
     <p class="highcharts-description">
-
     </p>
 </figure>
 
@@ -58,6 +78,17 @@ Highcharts.chart('container', {
 
     chart: {
         type: 'bubble',
+        events: {
+            load: function () {
+                // Event delegation for button clicks inside tooltip
+                document.getElementById('container').addEventListener('click', function (e) {
+                    if (e.target && e.target.matches('.tooltip-button')) {
+                        alert('Button in tooltip clicked!');
+                        // Place your custom function or logic here
+                    }
+                });
+            }
+        },
         plotBorderWidth: 1,
         zoomType: 'xy'
     },
@@ -126,7 +157,7 @@ Highcharts.chart('container', {
 
     tooltip: {
         useHTML: true,
-        headerFormat: '<table>',
+        headerFormat: ' <table>',
         pointFormat: '<tr><th colspan="2"><h3>{point.uuid}</h3></th></tr>' +
             '<tr><th>Subject:</th><td>{point.subj}</td></tr>' +
             '<tr><th>Score:</th><td>{point.x} point</td></tr>' +
@@ -159,8 +190,13 @@ replace_me
                     // Create a hidden input field
                     console.log(this.uuid);
 
+                    var checkbox = document.getElementById('myCheckbox');
+
                     // Define the base URL of the local endpoint
-                    const baseUrl = 'http://localhost:8081/api/v1/' + this.uuid;
+                    const baseUrl = 'http://localhost:8081/api/v1/' + this.uuid + "?move=" + checkbox.checked;
+                    if (checkbox.checked) {
+                        checkbox.checked = false;
+                    }
 
                     // const id = '123'; // Replace with the actual ID you want to send
                     // const urlWithParam = `${baseUrl}?id=${encodeURIComponent(id)}`;

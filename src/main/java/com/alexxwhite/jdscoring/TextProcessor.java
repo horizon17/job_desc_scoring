@@ -5,10 +5,10 @@ import com.opencsv.exceptions.CsvValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
+import java.nio.ByteBuffer;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -50,6 +50,27 @@ public class TextProcessor {
                 .replace("'", "&#39;")
                 .replace("\\", "&#92;")
                 .replace("/", "&#47;");
+    }
+
+    public UUID getUUIDbyText(StringBuilder sb) {
+        return generateUUID(sb.toString());
+    }
+
+    private static UUID generateUUID(String text) {
+        try {
+            MessageDigest salt = MessageDigest.getInstance("MD5");
+            salt.update(text.getBytes());
+            byte[] hashedBytes = salt.digest();
+
+            // Use bytes from the hash to populate the UUID.
+            ByteBuffer bb = ByteBuffer.wrap(hashedBytes);
+            long high = bb.getLong();
+            long low = bb.getLong();
+
+            return new UUID(high, low);
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("No MD5 algorithm available!", e);
+        }
     }
 
 }

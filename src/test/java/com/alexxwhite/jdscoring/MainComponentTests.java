@@ -8,6 +8,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.util.Assert;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.UUID;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -164,6 +168,32 @@ class MainComponentTests {
                 .replace("'", "&#39;")
                 .replace("\\", "&#92;")
                 .replace("/", "&#47;");
+    }
+
+    public static UUID generateUUID(String text) {
+        try {
+            MessageDigest salt = MessageDigest.getInstance("MD5");
+            salt.update(text.getBytes());
+            byte[] hashedBytes = salt.digest();
+
+            // Use bytes from the hash to populate the UUID.
+            ByteBuffer bb = ByteBuffer.wrap(hashedBytes);
+            long high = bb.getLong();
+            long low = bb.getLong();
+
+            return new UUID(high, low);
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("No MD5 algorithm available!", e);
+        }
+    }
+
+    @Test
+    void getUUIDonRandomText() {
+        String inputText = "IGreetings for the day!\n" +
+                "1 I would like # to take this opportunity to introduce myself as a Sr. Talent Acquisition memberworking at Mastech Digital.\n" +
+                "Working Technology focused in Java practice of Mastech Digital, I play a key role of connecting clients with Java & .Net consultants. I work with all Java & .Net skill combinations and with all work authorizations. ";
+        UUID uuid = generateUUID(inputText);
+        System.out.println("UUID: " + uuid.toString());
     }
 
 }

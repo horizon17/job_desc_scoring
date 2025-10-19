@@ -1,5 +1,6 @@
 package com.alexxwhite.jdscoring;
 
+import lombok.Data;
 import org.springframework.stereotype.Component;
 
 import javax.mail.*;
@@ -14,6 +15,12 @@ import java.util.Properties;
 
 @Component
 public class EMLReader {
+
+    //public final int status;
+
+//    public EMLReader() {
+//        this.status = 0;
+//    }
 
     public EmailDTO readFileByName(String filePath) throws Exception {
         EmailDTO emailDTO = new EmailDTO();
@@ -33,7 +40,7 @@ public class EMLReader {
         emailDTO.setFrom(message.getFrom()[0].toString());
         emailDTO.setTo(message.getHeader("Delivered-To")[0]);
         emailDTO.setWholeBody(getTextFromMessage(message));
-
+        is.close();
         return emailDTO;
     }
 
